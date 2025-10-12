@@ -1,163 +1,147 @@
 "use client";
-
-import React from "react";
-
-import { useContext, useState } from "react";
+import { useState, useContext } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-// import { LoginUser } from "@components/API/Auth";
-// import { AuthContext } from "../../context/authContext";
+import { Pill } from "lucide-react";
+import { LoginUser } from "@/api/Auth";
+import { AuthContext } from "../../context/authContext";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-//   const { setIsAuthenticated } = useContext(AuthContext);
-  const router = useRouter();
-
+  const [error, setError] = useState("");
+  const { setIsAuthenticated } = useContext(AuthContext);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
-    
-    console.log(email);
-    // Simular autenticación
-    // setTimeout(async () => {
-    //   try {
-    //     const userData = {
-    //       email,
-    //       password,
-    //     };
-    //     const response = await LoginUser(userData);
-    //     if (response.error) {
-    //       setError(response.error);
-    //       setIsLoading(false);
-    //       return;
-    //     }
-    //     setIsAuthenticated(true);
-    //     router.push("/");
-    //   } catch (err) {
-    //     setError("Error al iniciar sesión. Por favor, inténtalo de nuevo.");
-    //     setIsLoading(false);
-    //     return;
-    //   }
 
-    //   setIsLoading(false);
-    // }, 1000);
+    setTimeout(async () => {
+      try {
+        const userData = {
+          email,
+          password,
+        };
+        const response = await LoginUser(userData);
+        console.log(response);
+        if (response.error) {
+          setError(response.error);
+          setIsLoading(false);
+          return;
+        }
+        setIsAuthenticated(true);
+        router.push("/dashboard");
+      } catch (err) {
+        setError("Error al iniciar sesión. Por favor, inténtalo de nuevo.");
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(false);
+    }, 1000);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        {/* Logo/Header */}
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-secondary/10 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-blue-600 mb-2">
-            Med Reminder
-          </h1>
-          <p className="text-gray-600">Inicia sesión en tu cuenta</p>
+          <Link href="/" className="inline-flex items-center gap-3 mb-6">
+            <div className="bg-primary text-primary-foreground p-3 rounded-2xl">
+              <Pill className="w-10 h-10" />
+            </div>
+            <h1 className="text-3xl font-bold text-foreground">
+              Pastillero Virtual
+            </h1>
+          </Link>
+          <h2 className="text-2xl font-semibold text-foreground mt-6">
+            Iniciar Sesión
+          </h2>
+          <p className="text-lg text-muted-foreground mt-2">
+            Bienvenido de vuelta
+          </p>
         </div>
 
-        {/* Login Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="bg-card border border-border rounded-lg p-8 shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email Field */}
-            <div>
+            {error && (
+              <div className="bg-destructive/10 border-2 border-destructive text-destructive px-6 py-4 rounded-lg text-lg">
+                {error}
+              </div>
+            )}
+
+            <div className="space-y-3">
               <label
                 htmlFor="email"
-                className="block text-sm font-semibold text-gray-700 mb-2"
+                className="block text-xl font-medium text-foreground"
               >
                 Correo Electrónico
               </label>
               <input
                 id="email"
                 type="email"
+                placeholder="tu@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="w-full h-14 text-lg px-4 rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200"
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                placeholder="tu@email.com"
               />
             </div>
 
-            {/* Password Field */}
-            <div>
+            <div className="space-y-3">
               <label
                 htmlFor="password"
-                className="block text-sm font-semibold text-gray-700 mb-2"
+                className="block text-xl font-medium text-foreground"
               >
                 Contraseña
               </label>
               <input
                 id="password"
                 type="password"
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className="w-full h-14 text-lg px-4 rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200"
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                placeholder="••••••••"
               />
             </div>
 
-            {/* Error Message */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                <p className="text-sm">{error}</p>
-              </div>
-            )}
+            <div className="flex items-center justify-between text-base">
+              <Link
+                href="/recuperar"
+                className="text-primary hover:underline transition-all duration-200"
+              >
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-14 text-xl font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
             >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Iniciando sesión...
-                </div>
-              ) : (
-                "Iniciar Sesión"
-              )}
+              {isLoading ? "Iniciando sesión..." : "Iniciar Sesión"}
             </button>
           </form>
 
-          {/* Demo Credentials */}
-          {/* <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-            <p className="text-sm font-semibold text-gray-700 mb-2">
-              Credenciales de prueba:
-            </p>
-            <div className="text-xs text-gray-600 space-y-1">
-              <p>
-                <strong>Admin:</strong> admin@techservices.com / admin123
-              </p>
-              <p>
-                <strong>Usuario:</strong> user@techservices.com / user123
-              </p>
-            </div>
-          </div> */}
-          {/* Register Link */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
-              ¿No tienes una cuenta?{" "}
-              <button
-                onClick={() => router.push("/register")}
-                className="text-blue-600 hover:text-blue-700 font-medium"
+          <div className="mt-8 text-center">
+            <p className="text-lg text-muted-foreground">
+              ¿No tienes cuenta?{" "}
+              <Link
+                href="/registro"
+                className="text-primary font-semibold hover:underline transition-all duration-200"
               >
                 Regístrate aquí
-              </button>
+              </Link>
             </p>
           </div>
+        </div>
 
-          {/* Back to Services */}
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => router.push("/")}
-              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-            >
-              ← Volver al Home
-            </button>
-          </div>
+        <div className="mt-6 p-6 bg-muted/50 rounded-lg border border-border">
+          <p className="text-base text-muted-foreground text-center">
+            <strong>Demo:</strong> Usa cualquier email y contraseña para probar
+          </p>
         </div>
       </div>
     </div>

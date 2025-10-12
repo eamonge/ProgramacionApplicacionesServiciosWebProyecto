@@ -1,5 +1,5 @@
-import HomePage from "@/components/Home/Home";
+import HomeComponent from "@/components/Home/Home";
 
-export default function Home() {
-  return <HomePage />;
+export default function HomePage() {
+  return <HomeComponent />;
 }

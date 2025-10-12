@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from "react";
 import axios from "axios";
-import LoadingScreen from "@/components/Extra/Loader"
+import LoadingScreen from "@/components/Extra/Loader";
+import { showToast } from "@/components/Extra/ToastMessage";
 
 const AuthURL = process.env.NEXT_PUBLIC_API_URL;
 

@@ -34,22 +34,22 @@ router.get("/logs", async (req, res) => {
   }
 });
 
-//Get Users and Medicine
-// router.get("/data", async (req, res) => {
-//   try {
-//     const token = userAdmin(req);
-//     if (token.ok) {
-//       const users = await Users.find();
-//       const services = await Services.find();
-//       return res.status(200).json({ users: users, services: services });
-//     }
-//     res
-//       .status(403)
-//       .json({ message: "You do not have permission to perform this action." });
-//   } catch (err) {
-//     return res.status(500).json({ message: err.message });
-//   }
-// });
+// Get Users and Medicine
+router.get("/data", async (req, res) => {
+  try {
+    const token = userAdmin(req);
+    if (token.ok) {
+      const users = await Users.find();
+      const medicines = await Medicines.find();
+      return res.status(200).json({ users: users, medicines: medicines });
+    }
+    res
+      .status(403)
+      .json({ message: "You do not have permission to perform this action." });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+});
 
 //Post Services
 // router.post("/", async (req, res) => {

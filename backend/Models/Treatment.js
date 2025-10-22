@@ -3,12 +3,12 @@ const mongoose = require("mongoose");
 const treatmentSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Medicine",
+    ref: "Users",
     required: true,
   },
   medicationId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Users",
+    ref: "Medicine",
     required: true,
   },
   type_dose: { sype: String, require: true },

@@ -8,6 +8,7 @@ import { showToast } from "../Extra/ToastMessage";
 import { Bell, Plus, Trash2, Edit2, ArrowLeft, Clock } from "lucide-react";
 import { GetMedicines } from "../../api/Medicine";
 import { formattedDate, formatForInput } from "@/components/utils/utils";
+import { GetTreatments, PostTreatment } from "../../api/Treatment";
 
 const diasSemana = [
   { id: "lun", nombre: "Lun" },
@@ -23,35 +24,25 @@ export default function RecordatoriosPage() {
   const { isAuthenticated, setIsAuthenticated } = useContext(AuthContext);
   const router = useRouter();
   const [medicamentos, setMedicamentos] = useState([]);
-  const [recordatorios, setRecordatorios] = useState([
-    {
-      id: "1",
-      medicamentoId: "1",
-      medicamentoNombre: "Aspirina",
-      hora: "08:00",
-      dias: ["lun", "mar", "mie", "jue", "vie"],
-      activo: true,
-    },
-    {
-      id: "2",
-      medicamentoId: "2",
-      medicamentoNombre: "Omeprazol",
-      hora: "07:30",
-      dias: ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
-      activo: true,
-    },
-  ]);
+  const [recordatorios, setRecordatorios] = useState([]);
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [editando, setEditando] = useState(false);
   const [formulario, setFormulario] = useState({
-    medicamentoId: "",
+    medicationId: "",
+    doseType: "",
     hora: "",
     dias: [],
+    startDate: "",
+    endDate: "",
+    priority: "",
+    quantity: "",
+    interval_hour: '',
   });
 
   useEffect(() => {
     getMedicineData();
+    getRemindersData();
   }, [isAuthenticated]);
 
   const getMedicineData = async () => {
@@ -80,14 +71,40 @@ export default function RecordatoriosPage() {
     }
   };
 
+  const getRemindersData = async () => {
+    if (isAuthenticated) {
+      try {
+        const response = await GetTreatments();
+        if (response) {
+          console.log(response);
+          setRecordatorios(response);
+        } else {
+          showToast(
+            response.message ||
+              "Ocurrió un error. Si persiste, por favor contactate con servicio al cliente",
+            "error"
+          );
+        }
+      } catch (error) {
+        showToast(
+          error.message ||
+            "Ocurrió un error. Si persiste, por favor contactate con servicio al cliente",
+          "error"
+        );
+      }
+    } else {
+      router.push("/login");
+    }
+  };
+
   const editReminder = async () => {
     setRecordatorios(
       recordatorios.map((rec) =>
         rec.id === editando
           ? {
               ...rec,
-              medicamentoId: formulario.medicamentoId,
-              medicamentoNombre: medicamento.nombre,
+              medicationId: formulario.medicationId,
+              medicationNombre: medicamento.nombre,
               hora: formulario.hora,
               dias: formulario.dias,
             }
@@ -98,38 +115,102 @@ export default function RecordatoriosPage() {
   };
 
   const postReminder = async () => {
-    const nuevoRecordatorio = {
-      id: Date.now().toString(),
-      medicamentoId: formulario.medicamentoId,
-      medicamentoNombre: medicamento.nombre,
-      hora: formulario.hora,
-      dias: formulario.dias,
-      activo: true,
-    };
+    console.log("Posting reminder:", formulario); 
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log("Submitting form:", formulario);
 
-    const medicamento = medicamentosEjemplo.find(
-      (m) => m.id === formulario.medicamentoId
+    // Validación de fechas
+    if (
+      formulario.endDate &&
+      formulario.startDate &&
+      formulario.endDate < formulario.startDate
+    ) {
+      showToast(
+        "La fecha de fin no puede ser anterior a la fecha de inicio",
+        "error"
+      );
+      return;
+    }
+
+    const medicamento = medicamentos.find(
+      (m) => m.id === formulario.medicationId
     );
     if (!medicamento) return;
+
+    // Validación de medicamento vencido
+    const medicationExpirationDate = new Date(medicamento.expiration_date);
+    const startDate = new Date(formulario.startDate);
+    const endDate = formulario.endDate ? new Date(formulario.endDate) : null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to compare only dates
+
+    if (medicationExpirationDate < startDate) {
+      showToast(
+        "No puedes crear un recordatorio para un medicamento que estará vencido en la fecha de inicio",
+        "error"
+      );
+      return;
+    }
+
+    if (endDate && medicationExpirationDate < endDate) {
+      showToast(
+        "No puedes crear un recordatorio para un medicamento que estará vencido antes de la fecha de fin",
+        "error"
+      );
+      return;
+    }
+
+    if (medicationExpirationDate < today) {
+      showToast(
+        "Este medicamento ya está vencido. No puedes crear recordatorios para medicamentos vencidos",
+        "error"
+      );
+      return;
+    }
+
+    // Validación específica para dosis cada X horas
+    if (formulario.doseType === "every_x_hours" && !formulario.interval_hour) {
+      showToast(
+        "Debes especificar cada cuántas horas para la dosis cada X horas",
+        "error"
+      );
+      return;
+    }
+
     if (editando) {
       await editReminder();
     } else {
       await postReminder();
     }
-    setRecordatorios([...recordatorios, nuevoRecordatorio]);
-    setFormulario({ medicamentoId: "", hora: "", dias: [] });
+    setRecordatorios([...recordatorios, formulario]);
+    setFormulario({
+      medicationId: "",
+      doseType: "",
+      hora: "",
+      dias: [],
+      startDate: "",
+      endDate: "",
+      priority: "",
+      quantity: "",
+      interval_hour: '',
+    });
     setMostrarFormulario(false);
   };
 
   const handleEditar = (recordatorio) => {
     setFormulario({
-      medicamentoId: recordatorio.medicamentoId,
+      medicationId: recordatorio.medicationId,
+      doseType: recordatorio.doseType || "",
       hora: recordatorio.hora,
       dias: recordatorio.dias,
+      startDate: recordatorio.startDate || "",
+      endDate: recordatorio.endDate || "",
+      priority: recordatorio.priority || "",
+      quantity: recordatorio.quantity || "",
+      interval_hour: recordatorio.interval_hour || "",
     });
     setEditando(recordatorio.id);
     setMostrarFormulario(true);
@@ -148,16 +229,35 @@ export default function RecordatoriosPage() {
   };
 
   const toggleDia = (dia) => {
-    setFormulario({
-      ...formulario,
-      dias: formulario.dias.includes(dia)
-        ? formulario.dias.filter((d) => d !== dia)
-        : [...formulario.dias, dia],
-    });
+    if (formulario.doseType === "weekly") {
+      // For weekly dose, only allow selecting one day
+      setFormulario({
+        ...formulario,
+        dias: [dia], // Replace the array with only the selected day
+      });
+    } else {
+      // For other dose types, allow multiple selection (though they're auto-managed)
+      setFormulario({
+        ...formulario,
+        dias: formulario.dias.includes(dia)
+          ? formulario.dias.filter((d) => d !== dia)
+          : [...formulario.dias, dia],
+      });
+    }
   };
 
   const handleNuevo = () => {
-    setFormulario({ medicamentoId: "", hora: "", dias: [] });
+    setFormulario({
+      medicamentoId: "",
+      doseType: "",
+      hora: "",
+      dias: [],
+      startDate: "",
+      endDate: "",
+      priority: "",
+      quantity: "",
+      interval_hour: "",
+    });
     setEditando(null);
     setMostrarFormulario(true);
   };
@@ -168,11 +268,11 @@ export default function RecordatoriosPage() {
         {/* Header */}
         <div className="mb-8">
           <Link
-            href="/dashboard"
+            href="/medicine"
             className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mb-4 text-lg"
           >
             <ArrowLeft className="w-6 h-6" />
-            Volver al inicio
+            Volver a Mis Medicamentos
           </Link>
 
           <div className="flex items-center justify-between">
@@ -232,7 +332,8 @@ export default function RecordatoriosPage() {
                   <option value="">Seleccionar medicamento</option>
                   {medicamentos.map((med) => (
                     <option key={med._id} value={med._id}>
-                      {med.name} - Fecha de vencimiento: {formattedDate(med.expiration_date)}
+                      {med.name} - Fecha de vencimiento:{" "}
+                      {formattedDate(med.expiration_date)}
                     </option>
                   ))}
                 </select>
@@ -245,8 +346,144 @@ export default function RecordatoriosPage() {
                     Agrégalo aquí
                   </Link>
                 </p>
+                {/* Dose Type */}
+                <div className="mt-4">
+                  <label
+                    htmlFor="dose"
+                    className="block text-lg font-semibold text-foreground mb-2"
+                  >
+                    Tipo de Dosis *
+                  </label>
+                  <select
+                    id="dose"
+                    required
+                    value={formulario.doseType}
+                    onChange={(e) => {
+                      const newDoseType = e.target.value;
+                      setFormulario({
+                        ...formulario,
+                        doseType: newDoseType,
+                        // Auto-select all days for daily and every_x_hours
+                        dias: newDoseType === "diary" || newDoseType === "every_x_hours" 
+                          ? ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
+                          : newDoseType === "weekly" 
+                          ? [] 
+                          : formulario.dias,
+                        // Reset interval hour when changing dose type
+                        interval_hour: newDoseType === "every_x_hours" ? "" : ""
+                      });
+                    }}
+                    className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                  >
+                    <option value="">Seleccionar el tipo de dosis</option>
+                    <option value="diary">Dosis Diaria</option>
+                    <option value="weekly">Dosis Semanal</option>
+                    <option value="every_x_hours">Dosis Cada X horas</option>
+                  </select>
+                </div>
+              </div>
+              {/* Prioridad */}
+              <div className="mt-4">
+                <label
+                  htmlFor="priority"
+                  className="block text-lg font-semibold text-foreground mb-2"
+                >
+                  Tipo de Prioridad *
+                </label>
+                <select
+                  id="priority"
+                  required
+                  value={formulario.priority}
+                  onChange={(e) =>
+                    setFormulario({
+                      ...formulario,
+                      priority: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                >
+                  <option value="">Seleccionar el tipo de prioridad</option>
+                  <option value="high">Prioridad Alta</option>
+                  <option value="mid">Prioridad Media</option>
+                  <option value="low">Prioridad Baja</option>
+                </select>
               </div>
 
+              {/* Cantidad de pastillas */}
+              <div className="mt-4">
+                <label
+                  htmlFor="quantity"
+                  className="block text-lg font-semibold text-foreground mb-2"
+                >
+                  Cantidad de pastillas *
+                </label>
+                <input
+                  type="number"
+                  id="quantity"
+                  required
+                  min="1"
+                  max="50"
+                  value={formulario.quantity}
+                  onChange={(e) =>
+                    setFormulario({
+                      ...formulario,
+                      quantity: e.target.value,
+                    })
+                  }
+                  placeholder="Ej: 2"
+                  className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                />
+                <p className="text-sm text-muted-foreground mt-2">
+                  Ingresa la cantidad de pastillas que debes tomar por dosis
+                </p>
+              </div>
+
+              {/* StartDate */}
+              <div>
+                <label
+                  htmlFor="startDate"
+                  className="block text-lg font-semibold text-foreground mb-2"
+                >
+                  Fecha de inicio *
+                </label>
+                <input
+                  type="date"
+                  id="startDate"
+                  required
+                  value={formulario.startDate}
+                  onChange={(e) =>
+                    setFormulario({ ...formulario, startDate: e.target.value })
+                  }
+                  className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                />
+              </div>
+              {/* End Date */}
+              <div>
+                <label
+                  htmlFor="endDate"
+                  className="block text-lg font-semibold text-foreground mb-2"
+                >
+                  Fecha de fin
+                </label>
+                <input
+                  type="date"
+                  id="endDate"
+                  value={formulario.endDate}
+                  min={formulario.startDate || undefined}
+                  onChange={(e) =>
+                    setFormulario({ ...formulario, endDate: e.target.value })
+                  }
+                  className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                />
+                <p className="text-sm text-muted-foreground mt-2">
+                  Opcional - Deja vacío para recordatorio sin fecha de fin
+                  {/* {formulario.startDate && (
+                    <span className="block text-xs text-muted-foreground mt-1">
+                      La fecha de fin debe ser igual o posterior a la fecha de inicio
+                    </span>
+                  )} */}
+                </p>
+              </div>
               <div>
                 <label
                   htmlFor="hora"
@@ -269,29 +506,82 @@ export default function RecordatoriosPage() {
                 </div>
               </div>
 
+              {/* Interval Hours - Only show for "every_x_hours" dose type */}
+              {formulario.doseType === "every_x_hours" && (
+                <div>
+                  <label
+                    htmlFor="interval_hour"
+                    className="block text-lg font-semibold text-foreground mb-2"
+                  >
+                    Cada cuántas horas *
+                  </label>
+                  <input
+                    type="number"
+                    id="interval_hour"
+                    required
+                    min="1"
+                    max="24"
+                    value={formulario.interval_hour}
+                    onChange={(e) =>
+                      setFormulario({ ...formulario, interval_hour: e.target.value })
+                    }
+                    placeholder="Ej: 8 (cada 8 horas)"
+                    className="w-full px-4 py-4 text-lg border-2 border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all bg-background text-foreground"
+                  />
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Especifica cada cuántas horas debes tomar el medicamento (1-24 horas)
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="block text-lg font-semibold text-foreground mb-3">
-                  Días de la Semana *
+                  {formulario.doseType === "weekly" ? "Día de la Semana *" : "Días de la Semana *"}
+                  {(formulario.doseType === "diary" || formulario.doseType === "every_x_hours") && (
+                    <span className="text-sm font-normal text-muted-foreground ml-2">
+                      (Seleccionados automáticamente)
+                    </span>
+                  )}
+                  {formulario.doseType === "weekly" && (
+                    <span className="text-sm font-normal text-muted-foreground ml-2">
+                      (Selecciona solo un día)
+                    </span>
+                  )}
                 </label>
                 <div className="flex flex-wrap gap-3">
                   {diasSemana.map((dia) => (
                     <button
                       key={dia.id}
                       type="button"
-                      onClick={() => toggleDia(dia.id)}
+                      onClick={() => {
+                        // Only allow manual selection for weekly dose type
+                        if (formulario.doseType === "weekly") {
+                          toggleDia(dia.id);
+                        }
+                      }}
+                      disabled={formulario.doseType === "diary" || formulario.doseType === "every_x_hours"}
                       className={`px-6 py-3 rounded-xl text-lg font-semibold transition-all duration-300 ${
                         formulario.dias.includes(dia.id)
                           ? "bg-accent text-accent-foreground shadow-md"
                           : "bg-muted text-muted-foreground hover:bg-muted/80"
+                      } ${
+                        (formulario.doseType === "diary" || formulario.doseType === "every_x_hours")
+                          ? "cursor-not-allowed opacity-75"
+                          : "cursor-pointer"
                       }`}
                     >
                       {dia.nombre}
                     </button>
                   ))}
                 </div>
-                {formulario.dias.length === 0 && (
+                {formulario.doseType === "weekly" && formulario.dias.length === 0 && (
                   <p className="text-sm text-destructive mt-2">
-                    Selecciona al menos un día
+                    Selecciona un día para la dosis semanal
+                  </p>
+                )}
+                {formulario.doseType === "" && formulario.dias.length === 0 && (
+                  <p className="text-sm text-destructive mt-2">
+                    Primero selecciona el tipo de dosis
                   </p>
                 )}
               </div>
@@ -299,7 +589,11 @@ export default function RecordatoriosPage() {
               <div className="flex gap-4">
                 <button
                   type="submit"
-                  disabled={formulario.dias.length === 0}
+                  disabled={
+                    (formulario.doseType === "weekly" && formulario.dias.length === 0) ||
+                    (formulario.doseType === "every_x_hours" && !formulario.interval_hour) ||
+                    (!formulario.doseType)
+                  }
                   className="flex-1 bg-accent text-accent-foreground px-6 py-4 rounded-xl text-lg font-semibold hover:bg-accent/90 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {editando ? "Guardar Cambios" : "Crear Recordatorio"}
@@ -309,7 +603,17 @@ export default function RecordatoriosPage() {
                   onClick={() => {
                     setMostrarFormulario(false);
                     setEditando(null);
-                    setFormulario({ medicamentoId: "", hora: "", dias: [] });
+                    setFormulario({
+                      medicamentoId: "",
+                      doseType: "",
+                      hora: "",
+                      dias: [],
+                      startDate: "",
+                      endDate: "",
+                      priority: "",
+                      quantity: "",
+                      interval_hour: "",
+                    });
                   }}
                   className="flex-1 bg-muted text-muted-foreground px-6 py-4 rounded-xl text-lg font-semibold hover:bg-muted/80 transition-all duration-300"
                 >

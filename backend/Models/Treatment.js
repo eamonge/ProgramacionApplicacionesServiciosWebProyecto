@@ -11,12 +11,12 @@ const treatmentSchema = new mongoose.Schema({
     ref: "Medicine",
     required: true,
   },
-  type_dose: { sype: String, require: true },
-  startDate: { type: Date, require: true },
-  endDate: { type: Date, require: true },
-  startHour: { type: String, require: true },
-  quantity_per_dose: { type: Number, require: true }, //Cantidad de pastillas
-  priority: { type: Number, require: true },
+  type_dose: { type: String, required: true },
+  startDate: { type: Date, required: true },
+  endDate: { type: Date },
+  startHour: { type: String, required: true },
+  quantity_per_dose: { type: Number, required: true }, //Cantidad de pastillas
+  priority: { type: Number, required: true },
   day_week: { type: String }, // Cuando sea de uso semanal.
   //   hour: { type: String }, //Cuando sea cada determinadas horas (4 horas, 6 horas, etc)
   interval_hour: { type: String }, //Cuando sea cada determinadas horas (4 horas, 6 horas, etc),

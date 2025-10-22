@@ -40,6 +40,10 @@ app.use("/token", adminRoute);
 const medicineRoute = require("./routes/medicineRoute");
 app.use("/medicine", medicineRoute);
 
+//4. Treatment Route
+const treatmentRoute = require("./routes/treatmentRoute");
+app.use("/treatment", treatmentRoute);
+
 //This for local test. Comment = production
 app.listen(port, "0.0.0.0", () => {
   console.log(`Server running on http://0.0.0.0:${port}`);

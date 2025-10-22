@@ -18,3 +18,26 @@ router.get("/", async (req, res) => {
     return res.status(401).json({ message: "No estas autenticado" });
   }
 });
+
+//Post Reminder per User
+router.post("/", async (req, res) => {
+  const decoded = verifyToken(req);
+  const bodyInfo = req.body;
+  console.log(bodyInfo);
+  // if (decoded) {
+  //   try {
+  //     const newReminder = new Reminders({
+  //       ...bodyInfo,
+  //       userId: decoded.uid,
+  //     });
+  //     const savedReminder = await newReminder.save();
+  //     return res.status(201).json(savedReminder);
+  //   } catch (err) {
+  //     return res.status(500).json({ message: err.message });
+  //   }
+  // } else {
+  //   return res.status(401).json({ message: "No estas autenticado" });
+  // }
+});
+
+module.exports = router;

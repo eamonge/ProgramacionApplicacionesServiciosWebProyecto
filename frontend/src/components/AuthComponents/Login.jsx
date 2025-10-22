@@ -107,14 +107,14 @@ export default function LoginPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between text-base">
+            {/* <div className="flex items-center justify-between text-base">
               <Link
                 href="/recuperar"
                 className="text-primary hover:underline transition-all duration-200"
               >
                 ¿Olvidaste tu contraseña?
               </Link>
-            </div>
+            </div> */}
 
             <button
               type="submit"
@@ -129,7 +129,7 @@ export default function LoginPage() {
             <p className="text-lg text-muted-foreground">
               ¿No tienes cuenta?{" "}
               <Link
-                href="/registro"
+                href="/register"
                 className="text-primary font-semibold hover:underline transition-all duration-200"
               >
                 Regístrate aquí

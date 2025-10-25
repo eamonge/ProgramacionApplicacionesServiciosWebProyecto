@@ -9,7 +9,7 @@ export default function DeleteConfirmationModal({
   isLoading = false,
 }) {
   if (!isOpen) return null;
-  const type = itemType === "Users" ? "usuario" : "servicio";
+  const type = itemType === "Users" ? "usuario" : "reminder";
 
   const handleConfirm = () => {
     onConfirm();

@@ -8,7 +8,7 @@ const instance = axios.create({
 });
 
 // Get Treatment
-export const GetTreatments = async (token) => {
+export const GetTreatments = async () => {
   try {
     const res = await instance.get("/treatment", {
       withCredentials: true,
@@ -35,6 +35,44 @@ export const PostTreatment = async (treatmentData) => {
       error:
         error.response?.data?.message ||
         "Error al almacenar los datos de la medicina",
+      status:
+        error.response?.status ||
+        "Tu sesión expiró. Por favor, vuelve a iniciar sesión.",
+    };
+  }
+};
+
+//Put Treatment
+export const PatchTreatment = async (treatmentData, editando) => {
+  try {
+    const res = await instance.patch(`/treatment/${editando}`, treatmentData, {
+      withCredentials: true,
+    });
+    return res.data;
+  } catch (error) {
+    return {
+      error:
+        error.response?.data?.message ||
+        "Error al actualizar los datos de la medicina",
+      status:
+        error.response?.status ||
+        "Tu sesión expiró. Por favor, vuelve a iniciar sesión.",
+    };
+  }
+};
+
+//Delete Treatment
+export const DeleteTreatment = async (treatmentId) => {
+  try {
+    const res = await instance.delete(`/treatment/${treatmentId}`, {
+      withCredentials: true,
+    });
+    return res.data;
+  } catch (error) {
+    return {
+      error:
+        error.response?.data?.message ||
+        "Error al eliminar los datos de la medicina",
       status:
         error.response?.status ||
         "Tu sesión expiró. Por favor, vuelve a iniciar sesión.",

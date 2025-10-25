@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Pill, Plus, Trash2, Edit2, ArrowLeft } from "lucide-react";
 import { GetMedicines, PostMedicines, PutMedicines } from "../../api/Medicine";
 import { showToast } from "../Extra/ToastMessage";
+import Loader from "../Extra/Loader";
 import { formattedDate, formatForInput } from "@/components/utils/utils";
 
 export default function MedicamentosPage() {
@@ -20,6 +21,7 @@ export default function MedicamentosPage() {
     expiration_date: "",
   });
   const [loading, setLoading] = useState(false);
+  const [redirectingToReminders, setRedirectingToReminders] = useState(false);
 
   const getMedicineData = async () => {
     if (isAuthenticated) {
@@ -146,6 +148,15 @@ export default function MedicamentosPage() {
     setFormulario({ name: "", expiration_date: "" });
     setEditando(null);
     setMostrarFormulario(true);
+  };
+
+  const handleGoToReminders = () => {
+    setRedirectingToReminders(true);
+
+    // Show loading for 1000ms then redirect
+    setTimeout(() => {
+      router.push("/reminders");
+    }, 1000);
   };
 
   return (
@@ -394,12 +405,32 @@ export default function MedicamentosPage() {
         {/* Link a Recordatorios */}
         {medicamentos.length > 0 && (
           <div className="mt-8 text-center">
-            <Link
-              href="/reminders"
-              className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-8 py-4 rounded-xl text-lg font-semibold hover:bg-accent/90 transition-all duration-300 shadow-lg hover:shadow-xl"
+            <button
+              onClick={handleGoToReminders}
+              disabled={redirectingToReminders}
+              className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-8 py-4 rounded-xl text-lg font-semibold hover:bg-accent/90 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Crear Recordatorios
-            </Link>
+              {redirectingToReminders ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-accent-foreground border-t-transparent rounded-full animate-spin"></div>
+                  Dirigiendote a la página de medicina...
+                </>
+              ) : (
+                "Crear Recordatorios"
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Loading Screen for Redirecting */}
+        {redirectingToReminders && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="bg-card rounded-2xl p-8 shadow-2xl">
+              <Loader />
+              <p className="text-center text-lg font-semibold text-foreground mt-4">
+                Redirigiendo a Recordatorios...
+              </p>
+            </div>
           </div>
         )}
       </div>

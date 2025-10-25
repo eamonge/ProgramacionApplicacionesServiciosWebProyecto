@@ -7,6 +7,7 @@ import Link from "next/link";
 import { AuthContext } from "../../context/authContext";
 import LoadingScreen from "../Extra/Loader";
 import { LogoutUser, UserType } from "@/api/Auth";
+import { GetUserData } from "@/api/User";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -15,40 +16,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("");
-  const [medicamentos, setMedicamentos] = useState([
-    {
-      id: 1,
-      nombre: "Aspirina",
-      dosis: "100mg",
-      horario: "08:00 AM",
-      color: "bg-blue-500",
-      tomado: true,
-    },
-    {
-      id: 2,
-      nombre: "Metformina",
-      dosis: "500mg",
-      horario: "12:00 PM",
-      color: "bg-green-500",
-      tomado: false,
-    },
-    {
-      id: 3,
-      nombre: "Losartán",
-      dosis: "50mg",
-      horario: "08:00 PM",
-      color: "bg-orange-500",
-      tomado: false,
-    },
-    {
-      id: 4,
-      nombre: "Omeprazol",
-      dosis: "20mg",
-      horario: "07:00 AM",
-      color: "bg-purple-500",
-      tomado: true,
-    },
-  ]);
+  const [reminders, setReminders] = useState([]);
+  const [medicamentos, setMedicamentos] = useState([]);
 
   //Admin check
   const checkUser = async () => {
@@ -58,8 +27,18 @@ export default function DashboardPage() {
     } else {
       setIsAdmin(false);
     }
-    // const service = await GetServices();
-    // setServices(service);
+    getUserData();
+  };
+
+  //Get User Data
+  const getUserData = async () => {
+    const data = await GetUserData();
+    if (data) {
+      console.log(data);
+      setUserName(data.userName);
+      setMedicamentos(data.medicines);
+      setReminders(data.reminders);
+    }
   };
 
   useEffect(() => {
@@ -77,7 +56,7 @@ export default function DashboardPage() {
 
   const handleAddMedicine = () => {
     setLoading(true);
-    setLoadingMessage("Dirigiendote a la página de medicina...")
+    setLoadingMessage("Dirigiendote a la página de medicina...");
     setTimeout(async () => {
       router.push("/medicine");
       setLoading(false);
@@ -94,14 +73,14 @@ export default function DashboardPage() {
 
   const handleLogout = async () => {
     setLoading(true);
-    setLoadingMessage("Cerrando sesión...")
+    setLoadingMessage("Cerrando sesión...");
     const response = await LogoutUser();
     if (response) {
       setIsAuthenticated(false);
       router.push("/");
     }
     setLoading(false);
-    setLoadingMessage("")
+    setLoadingMessage("");
   };
 
   const medicamentosPendientes = medicamentos.filter((m) => !m.tomado).length;

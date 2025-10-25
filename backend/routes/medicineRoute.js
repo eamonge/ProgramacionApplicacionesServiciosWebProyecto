@@ -72,4 +72,20 @@ router.put("/:_id", async (req, res) => {
   }
 });
 
+//Delete Medicine
+router.delete("/:_id", async (req, res) => {
+  const decoded = verifyToken(req);
+  const { _id } = req.params;
+  if (decoded) {
+    try {
+      await Medicine.findByIdAndDelete(_id);
+      return res.status(200).json({ message: "Medicina eliminada" });
+    } catch (err) {
+      return res.status(500).json({ message: err.message });
+    }
+  } else {
+    return res.status(401).json({ message: "No estas autenticado" });
+  }
+});
+
 module.exports = router;

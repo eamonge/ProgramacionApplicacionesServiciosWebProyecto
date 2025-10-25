@@ -17,7 +17,7 @@ const treatmentSchema = new mongoose.Schema({
   startHour: { type: String, required: true },
   quantity_per_dose: { type: Number, required: true }, //Cantidad de pastillas
   priority: { type: Number, required: true },
-  day_week: { type: String }, // Cuando sea de uso semanal.
+  day_week: { type: Array, required: true }, // Cuando sea de uso semanal.
   //   hour: { type: String }, //Cuando sea cada determinadas horas (4 horas, 6 horas, etc)
   interval_hour: { type: String }, //Cuando sea cada determinadas horas (4 horas, 6 horas, etc),
   dose_quantity: { type: Number }, //Campo calculado segun el tipo de tratamiento (semanal, diario o por hota)

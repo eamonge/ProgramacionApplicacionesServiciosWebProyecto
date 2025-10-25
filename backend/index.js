@@ -10,7 +10,7 @@ const app = express();
 app.use(
   cors({
     origin: ["http://localhost:3000"],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   })
@@ -43,6 +43,10 @@ app.use("/medicine", medicineRoute);
 //4. Treatment Route
 const treatmentRoute = require("./routes/treatmentRoute");
 app.use("/treatment", treatmentRoute);
+
+//5. User Data
+const userRoute = require("./routes/userRoute");
+app.use("/user", userRoute);
 
 //This for local test. Comment = production
 app.listen(port, "0.0.0.0", () => {

@@ -32,6 +32,30 @@ export const formatForInput = (date) => {
   return `${year}-${month}-${day}`;
 };
 
+export const getMedicationName = (medicationId, medicamentos) => {
+  const medication = medicamentos.find((med) => med._id === medicationId);
+  return medication ? medication.name : "Medicamento no encontrado";
+};
+
+export const getPriorityString = (priorityNumber) => {
+  switch (priorityNumber) {
+    case 1:
+      return "high";
+    case 2:
+      return "mid";
+    case 3:
+      return "low";
+    default:
+      return "";
+  }
+};
+
+// Convert ISO date to YYYY-MM-DD format
+export const formatDateForInput = (isoDate) => {
+  if (!isoDate) return "";
+  return new Date(isoDate).toISOString().split("T")[0];
+};
+
 export const getActionIcon = (action) => {
   switch (action) {
     case "CREATE_USER":

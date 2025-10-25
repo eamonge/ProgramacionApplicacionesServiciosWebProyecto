@@ -53,6 +53,7 @@ export default function RecordatoriosPage() {
     priority: "",
     quantity_per_dose: "",
     interval_hour: "",
+    dose_quantity: "",
   });
 
   useEffect(() => {

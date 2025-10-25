@@ -2,12 +2,29 @@
 
 import { useState, useEffect, useContext } from "react";
 import { useRouter } from "next/navigation";
-import { Pill } from "lucide-react";
+import { Pill, Bell, Clock, Calendar } from "lucide-react";
 import Link from "next/link";
 import { AuthContext } from "../../context/authContext";
 import LoadingScreen from "../Extra/Loader";
 import { LogoutUser, UserType } from "@/api/Auth";
 import { GetUserData } from "@/api/User";
+import {
+  formattedDate,
+  getMedicationName,
+  getPriorityString,
+  formatDateForInput,
+  formatForInput,
+} from "@/components/utils/utils";
+
+const diasSemana = [
+  { id: "lun", nombre: "Lun" },
+  { id: "mar", nombre: "Mar" },
+  { id: "mie", nombre: "Mié" },
+  { id: "jue", nombre: "Jue" },
+  { id: "vie", nombre: "Vie" },
+  { id: "sab", nombre: "Sáb" },
+  { id: "dom", nombre: "Dom" },
+];
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -63,6 +80,15 @@ export default function DashboardPage() {
     }, 1000);
   };
 
+  const handleGoToReminders = () => {
+    setLoading(true);
+    setLoadingMessage("Dirigiendote a la página de recordatorios...");
+    setTimeout(async () => {
+      router.push("/reminders");
+      setLoading(false);
+    }, 1000);
+  };
+
   const handleToggleMedicamento = (id) => {
     setMedicamentos(
       medicamentos.map((med) =>
@@ -82,9 +108,6 @@ export default function DashboardPage() {
     setLoading(false);
     setLoadingMessage("");
   };
-
-  const medicamentosPendientes = medicamentos.filter((m) => !m.tomado).length;
-  const medicamentosTomados = medicamentos.filter((m) => m.tomado).length;
 
   if (loading) {
     return <LoadingScreen message={loadingMessage} />;
@@ -177,7 +200,8 @@ export default function DashboardPage() {
               <div>
                 <p className="text-base text-muted-foreground">Tomados Hoy</p>
                 <p className="text-4xl font-bold text-foreground">
-                  {medicamentosTomados}
+                  {reminders.length - reminders.filter(r => r.tomado).length}
+                  {/* Check */}
                 </p>
               </div>
             </div>
@@ -203,7 +227,8 @@ export default function DashboardPage() {
               <div>
                 <p className="text-base text-muted-foreground">Pendientes</p>
                 <p className="text-4xl font-bold text-foreground">
-                  {medicamentosPendientes}
+                  {reminders.length - reminders.filter(r => r.tomado).length}
+                  {/* Check */}
                 </p>
               </div>
             </div>
@@ -231,31 +256,26 @@ export default function DashboardPage() {
           <div className="space-y-4">
             {medicamentos.map((medicamento) => (
               <div
-                key={medicamento.id}
-                className={`bg-card border border-border rounded-lg p-6 transition-all duration-300 ${
-                  medicamento.tomado
-                    ? "bg-muted/50 opacity-75"
-                    : "hover:shadow-md"
-                }`}
+                key={medicamento._id}
+                className={`bg-card border border-border rounded-lg p-6 transition-all duration-300 hover:shadow-md`}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div
-                      className={`w-16 h-16 ${medicamento.color} rounded-2xl flex items-center justify-center`}
-                    >
+                    <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center">
                       <Pill className="w-10 h-10 text-white" />
                     </div>
                     <div>
                       <h4 className="text-2xl font-semibold text-foreground">
-                        {medicamento.nombre}
+                        {medicamento.name}
                       </h4>
                       <p className="text-lg text-muted-foreground">
-                        {medicamento.dosis} - {medicamento.horario}
+                        Fecha de Vencimiento:{" "}
+                        {formattedDate(medicamento.expiration_date)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  {/* <div className="flex items-center gap-4">
                     {medicamento.tomado && (
                       <span className="text-lg font-medium text-secondary flex items-center gap-2">
                         <svg
@@ -283,15 +303,134 @@ export default function DashboardPage() {
                       }`}
                     >
                       {medicamento.tomado ? "Desmarcar" : "Marcar como Tomado"}
-                    </button>
-                  </div>
+                    </button> 
+                  </div> */}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {medicamentosPendientes > 0 && (
+        {/* Sección de Recordatorios */}
+        <div className="mt-8 bg-card border border-border rounded-lg p-8 shadow-lg">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
+                Mis Recordatorios
+              </h3>
+              <p className="text-lg text-muted-foreground">
+                Recordatorios activos de medicamentos
+              </p>
+            </div>
+            <button
+              className="text-lg px-6 py-3 bg-accent text-accent-foreground rounded-md hover:bg-accent/90 transition-all duration-200 flex items-center gap-2"
+              onClick={handleGoToReminders}
+            >
+              <Bell className="w-5 h-5" />
+              Gestionar Recordatorios
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {reminders && reminders.length > 0 ? (
+              reminders.map((recordatorio) => (
+                <div
+                  key={recordatorio._id}
+                  className={`bg-card border border-border rounded-lg p-6 transition-all duration-300 hover:shadow-md`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="bg-accent/20 p-3 rounded-xl">
+                        <Bell className="w-8 h-8 text-accent" />
+                      </div>
+                      <div>
+                        <h4 className="text-xl font-semibold text-foreground">
+                          {getMedicationName(
+                            recordatorio.medicationId,
+                            medicamentos
+                          )}
+                        </h4>
+                        <div className="flex items-center gap-2 text-lg text-muted-foreground">
+                          <Clock className="w-4 h-4" />
+                          {recordatorio.startHour}
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <Calendar className="w-4 h-4" />
+                          {recordatorio.startDate && (
+                            <span>
+                              Desde: {formattedDate(recordatorio.startDate)}
+                            </span>
+                          )}
+                          {recordatorio.endDate && (
+                            <span className="ml-2">
+                              Hasta: {formattedDate(recordatorio.endDate)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {recordatorio.day_week &&
+                          recordatorio.day_week.map((diaId) => {
+                            const dia = diasSemana.find((d) => d.id === diaId);
+                            return (
+                              <span
+                                key={diaId}
+                                className="px-2 py-1 bg-accent/10 text-accent rounded-lg text-xs font-semibold"
+                              >
+                                {dia?.nombre}
+                              </span>
+                            );
+                          })}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            recordatorio.priority === 1 ||
+                            recordatorio.priority === "high"
+                              ? "bg-red-100 text-red-800"
+                              : recordatorio.priority === 2 ||
+                                recordatorio.priority === "mid"
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-green-100 text-green-800"
+                          }`}
+                        >
+                          {recordatorio.priority === 1 ||
+                          recordatorio.priority === "high"
+                            ? "Alta"
+                            : recordatorio.priority === 2 ||
+                              recordatorio.priority === "mid"
+                            ? "Media"
+                            : "Baja"}
+                        </span>
+                        {recordatorio.quantity_per_dose && (
+                          <span className="text-sm text-muted-foreground">
+                            {recordatorio.quantity_per_dose} pastilla
+                            {recordatorio.quantity_per_dose > 1 ? "s" : ""}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-12">
+                <Bell className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <p className="text-xl text-muted-foreground">
+                  No hay recordatorios configurados
+                </p>
+                <p className="text-lg text-muted-foreground mt-2">
+                  Haz clic en "Gestionar Recordatorios" para crear uno
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {reminders > 0 && (
           <div className="mt-8 p-8 bg-accent/10 border-2 border-accent rounded-lg">
             <div className="flex items-center gap-4">
               <div className="bg-accent text-accent-foreground p-4 rounded-xl">
@@ -314,9 +453,9 @@ export default function DashboardPage() {
                   Recordatorio
                 </h4>
                 <p className="text-xl text-muted-foreground">
-                  Tienes {medicamentosPendientes} medicamento
-                  {medicamentosPendientes > 1 ? "s" : ""} pendiente
-                  {medicamentosPendientes > 1 ? "s" : ""} por tomar hoy
+                  Tienes {reminders} medicamento
+                  {reminders > 1 ? "s" : ""} pendiente
+                  {reminders > 1 ? "s" : ""} por tomar hoy
                 </p>
               </div>
             </div>
